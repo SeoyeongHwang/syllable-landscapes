@@ -127,7 +127,7 @@ header p{margin:0;color:var(--mute);font-size:14px}
   <div class="btns">
   <button id="clear">지우기</button>
   <button id="svg">SVG 저장</button>
-  <button id="png">PNG 저장</button>
+  <button id="png">이미지 저장</button>
   <button id="copy">팔레트 복사</button>
   <button id="reset">색 초기화</button>
   </div>
@@ -415,8 +415,14 @@ const shot=()=>{
 };
 const save=(bl,name)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say('이미지를 저장했어요')}catch(e){say('이 화면에서는 저장할 수 없어요')}};
 $('png').addEventListener('click',()=>{
-  const S=shot(),cv=document.createElement('canvas');cv.width=S.w;cv.height=S.h;
-  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S.w,S.h);
+  // 화면 크기(CSS px) 그대로 그리면 좁은 모바일 화면에선 몇백 px짜리 그림이 됨:
+  // 긴 변이 3000px 이상이 되도록 정수 배로 키움 (정수 배라 칸 경계가 번지지 않음)
+  // 단, iOS 캔버스 한도(약 1,600만 화소)를 넘으면 그림이 비어 버리므로 그 안에서 멈춤
+  const S=shot(),cv=document.createElement('canvas');
+  let k=Math.max(2,Math.ceil(devicePixelRatio||1),Math.ceil(3000/Math.max(S.w,S.h,1)));
+  while(k>1&&S.w*S.h*k*k>16e6)k--;
+  cv.width=S.w*k;cv.height=S.h*k;
+  const x=cv.getContext('2d');x.scale(k,k);x.fillStyle='#fff';x.fillRect(0,0,S.w,S.h);
   S.r.forEach(([l,t,w,h,c])=>{x.fillStyle=c;x.fillRect(l,t,w,h)});
   // 터치 기기: 공유 시트를 띄워 '이미지 저장'으로 사진 앱에 넣을 수 있게 함 (a[download]는 파일 앱 다운로드 폴더로만 감)
   // toBlob을 기다리면 누름 직후라는 조건이 풀려 share가 거부될 수 있어, 그림을 이 자리에서 바로 파일로 만듦
