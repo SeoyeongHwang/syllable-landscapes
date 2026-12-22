@@ -71,11 +71,14 @@ header p{margin:0;color:var(--mute);font-size:14px}
   <h1>활자 풍경</h1>
 </header>
 <div class="pick"><label>색 조합 <select id="mode"></select></label></div>
-<div id="ui">
+<div class="pal">
 <div id="lg"></div>
 <p class="note" id="note" hidden></p>
+</div>
+<div id="ui">
 
 <style>
+/* 팔레트(.pal)는 서랍 밖에 남음. 위아래 여백은 서랍 안(.bar)에 있어, 닫으면 팔레트 바로 아래에 손잡이가 붙음 */
 .bar{margin-top:var(--out);margin-bottom:var(--out);display:grid;gap:var(--out)}
 .bar label{display:inline-flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
 .slds{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--in) var(--out)}
@@ -98,9 +101,8 @@ header p{margin:0;color:var(--mute);font-size:14px}
   .slds{grid-template-columns:1fr}
   .sld .lt{width:var(--lab)}
   .btns{width:auto}
-  .btns button{flex:1 1 auto}
+  .btns button{flex:1 1 0;padding:0 4px;white-space:nowrap} /* 기준 너비 0에서 똑같이 늘어나 세 버튼 너비가 같음 */
 }
-@media (max-width:460px){.btns button{flex-basis:30%}}
 /* 터치 기기: 모양은 그대로 두고 누르는 영역만 키움 */
 @media (pointer:coarse){
   button,select{height:40px}
@@ -128,8 +130,6 @@ header p{margin:0;color:var(--mute);font-size:14px}
   <button id="clear">지우기</button>
   <button id="svg">SVG 저장</button>
   <button id="png">이미지 저장</button>
-  <button id="copy">팔레트 복사</button>
-  <button id="reset">색 초기화</button>
   </div>
 </div>
 </div>
@@ -427,8 +427,6 @@ $('widesp').addEventListener('change',e=>{paper.classList.toggle('wide',e.target
 {let on=true;try{const v=localStorage.getItem('hct-widesp');if(v!==null)on=!!v}catch(_){}$('widesp').checked=on;paper.classList.toggle('wide',on)}
 $('showraw').addEventListener('change',e=>raw.style.display=e.target.checked?'block':'none');
 $('clear').addEventListener('click',()=>{ta.value='';try{localStorage.setItem('hct-text','')}catch(e){}render();ta.focus()});
-$('reset').addEventListener('click',()=>{prm[mode]=clone(PARAMS[mode]);sets[mode]=defaults(mode);store();legend();render();say('이 색 조합을 기본값으로 되돌렸어요')});
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({[mode]:P()},null,1));say('팔레트 JSON을 복사했어요')}catch(e){say('복사할 수 없어요')}});
 // 저장할 그림: 화면의 종이 크기와 상관없이 글이 있는 부분만 잘라 네 면에 같은 여백을 둠
 const shot=()=>{
   const q=v=>Math.round(+v.toFixed(2)),pad=q(parseFloat(getComputedStyle(paper).paddingLeft)),B=paper.getBoundingClientRect();
