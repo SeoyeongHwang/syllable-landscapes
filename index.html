@@ -110,7 +110,7 @@ header p{margin:0;color:var(--mute);font-size:14px}
   .sld input{height:36px}
   .sws{gap:4px 0}
   .sw{min-height:32px}
-  .sw input{width:20px;height:28px}
+  .sw input{width:18px;height:18px;flex:none} /* 색 칸은 데스크톱과 같은 정사각형 유지, 누르는 영역은 라벨(.sw) 전체가 맡음 */
   .lb{line-height:32px}
 }
 </style>
@@ -418,6 +418,14 @@ $('png').addEventListener('click',()=>{
   const S=shot(),cv=document.createElement('canvas');cv.width=S.w;cv.height=S.h;
   const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S.w,S.h);
   S.r.forEach(([l,t,w,h,c])=>{x.fillStyle=c;x.fillRect(l,t,w,h)});
+  // 터치 기기: 공유 시트를 띄워 '이미지 저장'으로 사진 앱에 넣을 수 있게 함 (a[download]는 파일 앱 다운로드 폴더로만 감)
+  // toBlob을 기다리면 누름 직후라는 조건이 풀려 share가 거부될 수 있어, 그림을 이 자리에서 바로 파일로 만듦
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){
+    const d=atob(cv.toDataURL('image/png').split(',')[1]),u=new Uint8Array(d.length);
+    for(let i=0;i<d.length;i++)u[i]=d.charCodeAt(i);
+    const f=new File([u],'chromatic-hangul.png',{type:'image/png'});
+    if(navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')save(f,f.name)});return}
+  }
   cv.toBlob(bl=>save(bl,'chromatic-hangul.png'));
 });
 $('svg').addEventListener('click',()=>{
