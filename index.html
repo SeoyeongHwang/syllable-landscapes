@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한글 크로매틱 타자기</title>
+<meta name="claude:search" content="한글을 타이핑하면 글자 대신 색 블록이 찍히는 타자기. 한 글자는 정사각형 하나이고, 초성은 붉은 계열, 종성은 푸른 계열, 모음은 회색조 영역으로 모임꼴에 따라 실시간으로 배치된다. 색 팔레트를 직접 조절하고 이미지로 저장할 수 있다. Chromatic typewriter의 한글 버전.">
+<link href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#000;--mute:#555;--btn:#e4e4e4}
+html,:root[data-theme]{color-scheme:light;background:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.5 'MaruBuriBold','MaruBuri','AppleMyungjo','Batang',serif;overflow-x:clip}
+button,input,label,select,textarea,summary{font:inherit;color:#000}
+input[type=text],select,textarea{border:1px solid #000;border-radius:0;background:#fff;padding:0 6px;height:28px;font-size:14px}
+button{border:1px solid #000;border-radius:0;background:var(--btn);padding:0 12px;height:28px;cursor:pointer;font-size:14px}
+button:hover{background:#d4d4d4}
+button:active{background:#c4c4c4}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:14px;width:120px;margin:0;padding:0;cursor:pointer;vertical-align:middle}
+input[type=range]::-webkit-slider-runnable-track{box-sizing:border-box;height:14px;border:1px solid #000;background:#fff;border-radius:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:7px;height:14px;margin-top:-1px;border:0;border-radius:0;background:#000}
+input[type=range]::-moz-range-track{box-sizing:border-box;height:14px;border:1px solid #000;background:#fff;border-radius:0}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:7px;height:14px;border:0;border-radius:0;background:#000}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:14px;height:14px;margin:0;border:1px solid #000;border-radius:0;background:#fff;cursor:pointer;flex:none}
+input[type=checkbox]:checked{background:#000;box-shadow:none}
+:focus-visible{outline:1px dotted #000;outline-offset:2px}
+input[type=color]{-webkit-appearance:none;appearance:none;width:18px;height:18px;padding:0;border:0;border-radius:0;background:none;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:0}
+input[type=color]::-moz-color-swatch{border:0;border-radius:0}
+details>summary{cursor:pointer;list-style:none}
+details>summary::before{content:"[+] "}
+details[open]>summary::before{content:"[-] "}
+details>summary::-webkit-details-marker{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header,.pick,#lg,.note,.bar,#paper,#raw,footer{width:calc(100% - 32px);max-width:868px;margin-left:auto;margin-right:auto;text-align:left}
+header{padding-top:28px;padding-bottom:12px;margin-bottom:12px}
+h1{font-family:'MaruBuriBold','MaruBuri',serif;font-size:20px;font-weight:normal;margin:0 0 2px}
+header p{margin:0;color:var(--mute);font-size:14px}
+.pick{margin-top:12px}
+.pick label{display:flex;align-items:center;gap:8px}
+#lg{margin-top:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:2px 6px;margin:3px 0}
+.lb{width:3em;text-align:left;margin-right:4px;font-family:'MaruBuriBold','MaruBuri',serif}
+.sw{display:inline-flex;align-items:center;gap:3px;font-size:14px;cursor:pointer}
+.note{color:var(--mute);font-size:14px;margin-top:6px;margin-bottom:0}
+</style>
+<header>
+  <h1>한글 크로매틱 타자기</h1>
+  <p>팔레트를 선택하고 한글로 타이핑하세요. 글자 조합에 따라 색 블록이 채워집니다.</p>
+</header>
+<div class="pick"><label>색 조합 <select id="mode"></select></label></div>
+<div id="lg"></div>
+<p class="note" id="note"></p>
+
+<style>
+.bar{margin-top:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;padding-top:12px}
+.bar label{display:inline-flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.sld output{display:inline-block;min-width:2ch;text-align:left}
+#msg{width:100%;font-size:14px;color:var(--mute);min-height:1.5em}
+</style>
+<div class="bar">
+  <label class="sld"><span class="lt">크기</span><input id="size" type="range" min="12" max="60" value="28"><output id="sizev">28</output></label>
+  <label class="sld"><span class="lt">글자 간격</span><input id="gap" type="range" min="0" max="24" value="3"><output id="gapv">3</output></label>
+  <label class="sld"><span class="lt">줄 간격</span><input id="lgap" type="range" min="0" max="60" value="6"><output id="lgapv">6</output></label>
+  <label><input id="widesp" type="checkbox"> 정사각형 띄어쓰기</label>
+  <label><input id="showraw" type="checkbox"> 원문 보기</label>
+  <button id="clear">지우기</button>
+  <button id="svg">SVG 저장</button>
+  <button id="png">PNG 저장</button>
+  <button id="copy">팔레트 복사</button>
+  <button id="reset">색 초기화</button>
+  <div id="msg"></div>
+</div>
+
+<style>
+#paper{--s:28px;--g:3px;--lg:6px;position:relative;margin-bottom:16px;background:#fff;border:1px solid #000;--pad:clamp(20px,5vw,40px);padding:var(--pad);cursor:text}
+#ta{position:absolute;top:var(--pad);left:0;width:100%;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;pointer-events:none}
+.ln{display:flex;flex-wrap:wrap;row-gap:var(--lg);min-height:var(--s);margin-bottom:var(--lg)}
+.ln:last-child{margin-bottom:0}
+.w{display:inline-flex;gap:var(--g)}
+.c{position:relative;display:block;width:var(--s);height:var(--s);flex:none}
+.c b{position:absolute;display:block}
+.sp{width:calc(var(--s)/2);margin:0}
+#paper.wide .sp{width:calc(var(--s) + var(--g))}
+#paper.wide .w{margin-right:var(--g)}
+.k{position:relative;width:0;height:var(--s);flex:none}
+#paper.f .k::after{content:"";position:absolute;left:-2px;top:0;width:2px;height:100%;background:#111;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+#raw{margin-bottom:16px;padding:12px 16px;border:1px solid #000;white-space:pre-wrap;display:none}
+footer{font-size:14px;color:var(--mute);padding-top:8px;padding-bottom:32px}
+footer a{color:#000}
+</style>
+<div id="paper"><textarea id="ta" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="타이핑 영역"></textarea><div id="out"></div></div>
+<div id="raw"></div>
+<footer>Katy Gero의 <a href="https://www.katygero.com/digitalpoetry/chromatic-typewriter/">Chromatic Typewriter</a>에서 영감을 받은 한글 버전</footer>
+
+<script>
+{
+// ===== 규칙 설정 =====
+// 팔레트를 고정하려면 '팔레트 복사'로 얻은 JSON을 PRESET에 붙여넣으세요. 예: { split: {...}, unified: {...} }
+const PRESET = {"beach2": {"cho": {"ㄱ": "#b6e3fd", "ㄲ": "#56b3f2", "ㄴ": "#83cdfc", "ㄷ": "#368de3", "ㄸ": "#b5e4fd", "ㄹ": "#48a8e2", "ㅁ": "#6fbff7", "ㅂ": "#1f7ed7", "ㅃ": "#95d3fc", "ㅅ": "#b9e6fd", "ㅆ": "#5ca8e5", "ㅇ": "#79c6f9", "ㅈ": "#3c97e7", "ㅉ": "#a5dafd", "ㅊ": "#3288d8", "ㅋ": "#69b7ef", "ㅌ": "#acdefa", "ㅍ": "#4ca0e9", "ㅎ": "#87cafa"}, "vow": {"ㅏ": "#66807a", "ㅐ": "#7f948c", "ㅑ": "#4f6a64", "ㅒ": "#9aaba2", "ㅓ": "#5c7670", "ㅔ": "#b3bfb5", "ㅕ": "#708a7e", "ㅖ": "#8c9e92", "ㅗ": "#7d9a6e", "ㅛ": "#92a983", "ㅜ": "#687f5c", "ㅠ": "#a8b89a", "ㅡ": "#5a6e52", "ㅣ": "#d6dccf"}, "jong": {"ㄱ": "#d9b48a", "ㄲ": "#ebd78a", "ㄴ": "#e26040", "ㄷ": "#c9a070", "ㄹ": "#e8c99a", "ㅁ": "#4d3b30", "ㅂ": "#d6a65e", "ㅅ": "#f0dfa8", "ㅆ": "#b8875a", "ㅇ": "#e8805a", "ㅈ": "#6b5040", "ㅊ": "#dcbc7c", "ㅋ": "#c46a45", "ㅌ": "#f2d590", "ㅍ": "#a98060", "ㅎ": "#e9b98a"}}, "autumn4": {"cho": {"ㄱ": "#ff9c24", "ㄲ": "#e8452c", "ㄴ": "#ffc94a", "ㄷ": "#c5c81e", "ㄸ": "#c9301f", "ㄹ": "#dd8431", "ㅁ": "#e8a800", "ㅂ": "#ffee33", "ㅃ": "#f5843a", "ㅅ": "#ffdc8c", "ㅆ": "#9e2f24", "ㅇ": "#df6311", "ㅈ": "#e03a62", "ㅉ": "#b9443c", "ㅊ": "#9ecfff", "ㅋ": "#498ae4", "ㅌ": "#6c87a7", "ㅍ": "#bddeff", "ㅎ": "#4da6ff"}, "jong": {"ㄱ": "#6b7a45", "ㄲ": "#956681", "ㄴ": "#5c593b", "ㄷ": "#736f86", "ㄹ": "#8a9a5a", "ㅁ": "#a07890", "ㅂ": "#4f5a35", "ㅅ": "#8a7a9a", "ㅆ": "#853d51", "ㅇ": "#7a8a50", "ㅈ": "#b090a8", "ㅊ": "#5d6a3a", "ㅋ": "#6a5070", "ㅌ": "#9aa070", "ㅍ": "#a2acbc", "ㅎ": "#8e9cb8"}, "vow": {"ㅏ": "#a46b58", "ㅐ": "#813c24", "ㅑ": "#5b2200", "ㅒ": "#d39783", "ㅓ": "#a25d28", "ㅔ": "#c07f69", "ㅕ": "#5d3021", "ㅖ": "#d8a685", "ㅗ": "#96523a", "ㅛ": "#491d0d", "ㅜ": "#bb9276", "ㅠ": "#643d20", "ㅡ": "#aa7958", "ㅣ": "#795135"}}, "spring17": {"cho": {"ㄱ": "#e9c4cc", "ㄲ": "#b0406a", "ㄴ": "#d1ccd7", "ㄷ": "#edb4c7", "ㄸ": "#d2c5c5", "ㄹ": "#e0709e", "ㅁ": "#bdb3c9", "ㅂ": "#fdf16d", "ㅃ": "#e4d1d7", "ㅅ": "#efe3bf", "ㅆ": "#e1d5e9", "ㅇ": "#d5abb7", "ㅈ": "#b8a6d6", "ㅉ": "#7e2f4c", "ㅊ": "#c1e2f3", "ㅋ": "#a1defc", "ㅌ": "#8accff", "ㅍ": "#3f72ad", "ㅎ": "#e79ab5"}, "jong": {"ㄱ": "#b5c98e", "ㄲ": "#8fae6a", "ㄴ": "#aec2a8", "ㄷ": "#9fb8c8", "ㄹ": "#5a8a45", "ㅁ": "#a6af95", "ㅂ": "#7fa07a", "ㅅ": "#c9d8e1", "ㅆ": "#4a7a40", "ㅇ": "#cbdcc5", "ㅈ": "#8aa9bc", "ㅊ": "#a3bf7a", "ㅋ": "#2f4f2c", "ㅌ": "#cbdcb0", "ㅍ": "#3f6a62", "ㅎ": "#7a9e62"}, "vow": {"ㅏ": "#b39a8a", "ㅐ": "#8a5e4a", "ㅑ": "#5c4038", "ㅒ": "#c8b0a2", "ㅓ": "#94685a", "ㅔ": "#b0a0a0", "ㅕ": "#644450", "ㅖ": "#a8949a", "ㅗ": "#a0705a", "ㅛ": "#7a6070", "ㅜ": "#c0a898", "ㅠ": "#6e4e42", "ㅡ": "#8a7480", "ㅣ": "#9a7e70"}}, "summer2": {"cho": {"ㄱ": "#3f9b4a", "ㄴ": "#8fcf6a", "ㄷ": "#1f6e3a", "ㄹ": "#6abf7a", "ㅁ": "#2e8a5e", "ㅂ": "#c9e86a", "ㅅ": "#5aa840", "ㅇ": "#4fb89a", "ㅈ": "#2f5e2a", "ㅎ": "#c2e6a8", "ㄲ": "#e8445a", "ㄸ": "#ff8a98", "ㅃ": "#c42a48", "ㅆ": "#f7b0b8", "ㅉ": "#8e1a34", "ㅊ": "#ffc928", "ㅋ": "#ffe680", "ㅌ": "#f0a020", "ㅍ": "#e07010"}, "vow": {"ㅏ": "#4fb6ff", "ㅐ": "#5f7a8f", "ㅑ": "#2f3a45", "ㅒ": "#c2ccd4", "ㅓ": "#0a6fd8", "ㅔ": "#8fd3ff", "ㅕ": "#4a5a6a", "ㅖ": "#b9e6ff", "ㅗ": "#00a3e0", "ㅛ": "#1d4f8a", "ㅜ": "#a8b4be", "ㅠ": "#3b6f9e", "ㅡ": "#6cc8f0", "ㅣ": "#7d8fa0"}, "jong": {"ㄱ": "#5a3b25", "ㄲ": "#907c69", "ㄴ": "#77553e", "ㄷ": "#ae9885", "ㄹ": "#564e43", "ㅁ": "#b88071", "ㅂ": "#72695d", "ㅅ": "#d89d8e", "ㅆ": "#574534", "ㅇ": "#957058", "ㅈ": "#7b493c", "ㅊ": "#b38d74", "ㅋ": "#73604e", "ㅌ": "#aca296", "ㅍ": "#996456", "ㅎ": "#8e8579"}}, "beach5": {"cho": {"ㄱ": "#0098e7", "ㄴ": "#99d2ff", "ㄷ": "#5eabf5", "ㄹ": "#73c5f5", "ㅁ": "#0089de", "ㅂ": "#9dbae6", "ㅅ": "#3a6cc0", "ㅇ": "#00a7ea", "ㅈ": "#5a95ea", "ㅎ": "#def0ff", "ㄲ": "#ff6b4a", "ㄸ": "#ffd23f", "ㅃ": "#e02a3a", "ㅆ": "#ffb894", "ㅉ": "#ff8c1a", "ㅊ": "#ff8a9a", "ㅋ": "#fff08a", "ㅌ": "#c84a1a", "ㅍ": "#f04870"}, "vow": {"ㅛ": "#005a66", "ㅑ": "#006768", "ㅕ": "#006c7d", "ㅠ": "#007c86", "ㅐ": "#008988", "ㅣ": "#008d9f", "ㅗ": "#009da9", "ㅓ": "#00adab", "ㅏ": "#3ab1c3", "ㅡ": "#00c2cc", "ㅔ": "#00d1d0", "ㅜ": "#49c7e5", "ㅒ": "#acede7", "ㅖ": "#d0f3f6"}, "jong": {"ㄱ": "#9f8f66", "ㄲ": "#fbc49f", "ㄴ": "#dcb379", "ㄷ": "#cf9883", "ㄹ": "#f7e4b7", "ㅁ": "#a17c45", "ㅂ": "#edb49e", "ㅅ": "#bf8c6a", "ㅆ": "#fbd094", "ㅇ": "#bcaa80", "ㅈ": "#a27150", "ㅊ": "#d9c69b", "ㅋ": "#be975f", "ㅌ": "#ffd1ba", "ㅍ": "#dda884", "ㅎ": "#b17d69"}}, "summer4": {"cho": {"ㄱ": "#1f8a3a", "ㄴ": "#4cb84a", "ㄷ": "#0f5a2a", "ㄹ": "#c2e67a", "ㅁ": "#2aa070", "ㅂ": "#8fd84a", "ㅅ": "#15785a", "ㅇ": "#5fc070", "ㅈ": "#0a4430", "ㄲ": "#e01e3c", "ㄸ": "#ffc21a", "ㅃ": "#a80e2a", "ㅆ": "#ff9aa8", "ㅉ": "#ff8a1a", "ㅊ": "#1aa0f0", "ㅋ": "#0a4fc0", "ㅌ": "#6cc8ff", "ㅍ": "#2f72d8", "ㅎ": "#aadcff"}, "vow": {"ㅛ": "#482f1e", "ㅑ": "#52381b", "ㅕ": "#574134", "ㅠ": "#614b34", "ㅐ": "#755038", "ㅣ": "#715e4c", "ㅗ": "#836452", "ㅓ": "#8e6e4e", "ㅏ": "#92796a", "ㅡ": "#9d836b", "ㅔ": "#b4896f", "ㅜ": "#ae9885", "ㅒ": "#c19f8b", "ㅖ": "#ceaa88"}, "jong": {"ㄱ": "#51606e", "ㄲ": "#6db7b9", "ㄴ": "#7496a4", "ㄷ": "#3e8372", "ㄹ": "#b8c9d8", "ㅁ": "#325360", "ㅂ": "#62a694", "ㅅ": "#217173", "ㅆ": "#97b9c9", "ㅇ": "#718190", "ㅈ": "#005053", "ㅊ": "#94a4b3", "ㅋ": "#527381", "ㅌ": "#85cbb8", "ㅍ": "#499395", "ㅎ": "#196152"}}, "winter22": {"cho": {"ㄱ": "#bbd3f7", "ㄲ": "#aab4c0", "ㄴ": "#d0e9fa", "ㄷ": "#a6e8f2", "ㄸ": "#f3d9a0", "ㄹ": "#8abaea", "ㅁ": "#5a88c8", "ㅂ": "#6e9ed6", "ㅃ": "#e6dccb", "ㅅ": "#b3cbe2", "ㅆ": "#cdf0f4", "ㅇ": "#a4d4f4", "ㅈ": "#8fa8c8", "ㅉ": "#d8747a", "ㅊ": "#b8243a", "ㅋ": "#c84a4a", "ㅌ": "#86203a", "ㅍ": "#2a7a52", "ㅎ": "#f0c060"}, "jong": {"ㄱ": "#063d1d", "ㄲ": "#477b56", "ㄴ": "#eef3f8", "ㄷ": "#5c9886", "ㄹ": "#5a5d62", "ㅁ": "#f6f5ee", "ㅂ": "#336642", "ㅅ": "#72a780", "ㅆ": "#3a3c40", "ㅇ": "#cddcec", "ㅈ": "#8a8d92", "ㅊ": "#5d916a", "ㅋ": "#666b7a", "ㅌ": "#ebe4d2", "ㅍ": "#316c5c", "ㅎ": "#468271"}, "vow": {"ㅏ": "#b28c66", "ㅣ": "#895846", "ㅡ": "#b1a295", "ㅓ": "#624033", "ㅗ": "#a17655", "ㅜ": "#84766e", "ㅐ": "#caab8a", "ㅔ": "#986f68", "ㅕ": "#38271f", "ㅖ": "#d4c2ad", "ㅑ": "#725c49", "ㅒ": "#544844", "ㅛ": "#b16d54", "ㅠ": "#958a6d"}}};
+const R = {
+  vMax: 2/3, vSteps: 4,   // 세로모음: 획 1~4개, 최대 한 변의 2/3
+  hMax: 1/2, hSteps: 3,   // 가로모음: 획 1~3개, 최대 1/2
+  mhMax: 1/2, mhSteps: 2, // 섞임모음 가로 부분: 획 1~2개, 최대 1/2
+  mvMax: 1/2, mvSteps: 3, // 섞임모음 세로 부분: 획 1~3개, 최대 1/2
+  fixed: 1/3,             // '모음 너비 고정'을 켰을 때 모든 모음 영역의 두께
+  jong: 1/3,              // 세로/가로모음일 때 종성 영역 높이
+  other: '#e2d8c4'        // 한글이 아닌 문자(문장부호 등) 점 색
+};
+
+const CHO=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
+const JUNG=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'];
+const JONG=['',...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
+const JONG1=[...'ㄱㄲㄴㄷㄹㅁㅂㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
+const VOW=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅣ'];
+const SPLIT={'ㄳ':'ㄱㅅ','ㄵ':'ㄴㅈ','ㄶ':'ㄴㅎ','ㄺ':'ㄹㄱ','ㄻ':'ㄹㅁ','ㄼ':'ㄹㅂ','ㄽ':'ㄹㅅ','ㄾ':'ㄹㅌ','ㄿ':'ㄹㅍ','ㅀ':'ㄹㅎ','ㅄ':'ㅂㅅ'};
+// [종류, 획수] 또는 섞임모음은 ['m', 가로부분, 세로부분]
+const V={'ㅏ':['v',2],'ㅐ':['v',3],'ㅑ':['v',3],'ㅒ':['v',4],'ㅓ':['v',2],'ㅔ':['v',3],'ㅕ':['v',3],'ㅖ':['v',4],'ㅣ':['v',1],
+'ㅗ':['h',2],'ㅛ':['h',3],'ㅜ':['h',2],'ㅠ':['h',3],'ㅡ':['h',1],
+'ㅘ':['m','ㅗ','ㅏ'],'ㅙ':['m','ㅗ','ㅐ'],'ㅚ':['m','ㅗ','ㅣ'],'ㅝ':['m','ㅜ','ㅓ'],'ㅞ':['m','ㅜ','ㅔ'],'ㅟ':['m','ㅜ','ㅣ'],'ㅢ':['m','ㅡ','ㅣ']};
+
+const hex=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return '#'+[0,8,4].map(n=>Math.round(f(n)*255).toString(16).padStart(2,'0')).join('')};
+// 색 조합 세트
+// split: 초성은 붉은 계열, 종성은 푸른 계열
+// unified: 위치와 상관없이 자음마다 고유한 색 (종성도 같은 색, 겹받침은 두 자음 색으로)
+const MODES={spring17:'봄',summer4:'여름',autumn4:'가을',winter22:'겨울',summer2:'공원',beach5:'해변',beach2:'지중해'};
+const ROWS={spring17:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],beach2:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],autumn4:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],winter22:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],summer2:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],beach5:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],summer4:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]]};
+// 그룹별 생성 값: h 색상 시작, r 색상 범위, s 채도, l 명도(가운데), lv 명도 변화 폭
+const PARAMS={
+  spring17:{cho:{h:280,r:80,s:55,l:82,lv:8},jong:{h:90,r:110,s:30,l:65,lv:12},vow:{h:10,r:20,s:22,l:50,lv:16}},
+  summer2:{cho:{h:90,r:60,s:55,l:55,lv:15},jong:{h:25,r:15,s:20,l:48,lv:15},vow:{h:205,r:10,s:70,l:55,lv:25}},
+  summer4:{cho:{h:120,r:40,s:65,l:40,lv:15},jong:{h:185,r:30,s:25,l:50,lv:20},vow:{h:28,r:10,s:25,l:45,lv:22}},
+  beach2:{cho:{h:200,r:15,s:85,l:65,lv:15},jong:{h:15,r:35,s:55,l:60,lv:15},vow:{h:100,r:60,s:12,l:55,lv:15}},
+  beach5:{cho:{h:205,r:15,s:65,l:70,lv:15},jong:{h:35,r:15,s:40,l:72,lv:15},vow:{h:180,r:15,s:80,l:50,lv:22}},
+  autumn4:{cho:{h:0,r:45,s:85,l:55,lv:12},jong:{h:60,r:250,s:20,l:45,lv:12},vow:{h:15,r:15,s:55,l:38,lv:16}},
+  winter22:{cho:{h:200,r:160,s:70,l:60,lv:15},jong:{h:140,r:30,s:35,l:40,lv:15},vow:{h:25,r:15,s:30,l:48,lv:22}}
+};
+const LIST={cho:CHO,con:CHO,jong:JONG1,vow:VOW};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const gen=(k,p)=>{const list=LIST[k],n=list.length,o={},top=k==='vow'?94:100;list.forEach((c,i)=>{const t=n>1?i/(n-1):0;o[c]=hex(p.h+p.r*t,p.s,Math.max(0,Math.min(top,p.l-p.lv+2*p.lv*t)))});return o};
+// 내가 만든 세트: 이 브라우저에 저장됨
+const KIND_ROWS={split:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],unified:[['자음','con',CHO],['모음','vow',VOW]]};
+const isHex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+let custom={};
+try{custom=JSON.parse(localStorage.getItem('hct-custom-v1')||'{}')||{}}catch(e){custom={}}
+const validCustom=c=>c&&typeof c.name==='string'&&KIND_ROWS[c.kind]&&c.colors&&c.prm&&KIND_ROWS[c.kind].every(([,k])=>c.prm[k]&&['h','r','s','l','lv'].every(q=>typeof c.prm[k][q]==='number'));
+const register=id=>{const c=custom[id];MODES[id]=c.name.slice(0,30);ROWS[id]=KIND_ROWS[c.kind];PARAMS[id]=c.prm};
+for(const id in custom){if(/^c[0-9a-z]+$/.test(id)&&validCustom(custom[id]))register(id);else delete custom[id]}
+const saveCustom=()=>{try{localStorage.setItem('hct-custom-v1',JSON.stringify(custom))}catch(e){}};
+const defaults=(m,pm=PARAMS[m])=>{
+  const p={};for(const k in pm)p[k]=gen(k,pm[k]);
+  if(custom[m]){for(const k in p)for(const c in p[k])if(isHex(custom[m].colors[k]?.[c]))p[k][c]=custom[m].colors[k][c];return p}
+  const pr=PRESET?.[m];if(pr)for(const g in p)Object.assign(p[g],pr[g]||{});
+  return p;
+};
+const okHex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+let mode=Object.keys(MODES)[0];
+const prm=clone(PARAMS);
+const sets={};for(const m in MODES)sets[m]=defaults(m);
+const merge=(dst,src)=>{if(src)for(const g in dst)for(const c in dst[g])if(okHex(src[g]?.[c]))dst[g][c]=src[g][c]};
+try{
+  const s=JSON.parse(localStorage.getItem('hct-palette-v3')||'null');
+  if(s){
+    if(MODES[s.mode])mode=s.mode;
+    for(const m in MODES){merge(sets[m],s.sets?.[m]);for(const k in prm[m])for(const q in prm[m][k]){const v=s.prm?.[m]?.[k]?.[q];if(typeof v==='number')prm[m][k][q]=v}}
+  }
+}catch(e){}
+const store=()=>{try{localStorage.setItem('hct-palette-v3',JSON.stringify({mode,sets,prm}))}catch(e){}};
+const P=()=>sets[mode];
+// 고정 규칙: 모음 너비 고정, 겹받침 섞임 배치, 세로모음 받침 가로 전체
+const jongFull=true,fixW=true,mixJ=true;
+const vowC=x=>P().vow[x];
+const choC=c=>P().con?P().con[c]:P().cho[c];
+const jongC=c=>P().con?P().con[c]:P().jong[c];
+
+// ===== 배치 =====
+const jongRects=(r,x,y,w,h,jo)=>{
+  const sp=SPLIT[jo];
+  if(!sp)return r.push([x,y,w,h,jongC(jo)]);
+  if(w>=h)r.push([x,y,w/2,h,jongC(sp[0])],[x+w/2,y,w/2,h,jongC(sp[1])]);
+  else r.push([x,y,w,h/2,jongC(sp[0])],[x,y+h/2,w,h/2,jongC(sp[1])]);
+};
+const syl=(cho,ju,jo)=>{
+  const r=[],J=R.jong,v=V[ju],g=new Proxy({},{get:(_,x)=>vowC(x)});
+  const C=(x,y,w,h)=>{if(cho)r.push([x,y,w,h,choC(cho)])};
+  if(v[0]==='v'){
+    const w=fixW?R.fixed:v[1]/R.vSteps*R.vMax;
+    if(jo&&SPLIT[jo]&&mixJ){const sp=SPLIT[jo];C(0,0,1-w,1-J);r.push([1-w,0,w,1-J,g[ju]],[0,1-J,1-w,J,jongC(sp[0])],[1-w,1-J,w,J,jongC(sp[1])])}
+    else if(jo&&jongFull){C(0,0,1-w,1-J);r.push([1-w,0,w,1-J,g[ju]]);jongRects(r,0,1-J,1,J,jo)}
+    else if(jo){C(0,0,1-w,1);r.push([1-w,0,w,1-J,g[ju]]);jongRects(r,1-w,1-J,w,J,jo)}
+    else{C(0,0,1-w,1);r.push([1-w,0,w,1,g[ju]])}
+  }else if(v[0]==='h'){
+    const h=fixW?R.fixed:v[1]/R.hSteps*R.hMax;
+    if(jo){C(0,0,1,1-h-J);r.push([0,1-h-J,1,h,g[ju]]);jongRects(r,0,1-J,1,J,jo)}
+    else{C(0,0,1,1-h);r.push([0,1-h,1,h,g[ju]])}
+  }else{
+    const hh=fixW?R.fixed:V[v[1]][1]/R.mhSteps*R.mhMax, wv=fixW?R.fixed:V[v[2]][1]/R.mvSteps*R.mvMax;
+    C(0,0,1-wv,1-hh);
+    r.push([0,1-hh,1-wv,hh,g[v[1]]]);
+    if(jo){r.push([1-wv,0,wv,1-hh,g[v[2]]]);jongRects(r,1-wv,1-hh,wv,hh,jo)}
+    else r.push([1-wv,0,wv,1,g[v[2]]]);
+  }
+  return r;
+};
+const rects=ch=>{
+  const c=ch.codePointAt(0);
+  if(c>=0xAC00&&c<=0xD7A3){const s=c-0xAC00;return syl(CHO[Math.floor(s/588)],JUNG[Math.floor(s%588/28)],JONG[s%28])}
+  if(c>=0x3131&&c<=0x314E){
+    if(CHO.includes(ch))return [[0,0,1,1,choC(ch)]];
+    const sp=SPLIT[ch];if(sp)return [[0,0,.5,1,choC(sp[0])],[.5,0,.5,1,choC(sp[1])]];
+  }
+  if(c>=0x314F&&c<=0x3163)return syl(null,ch,'');
+  return [[.4,.4,.2,.2,R.other]];
+};
+const pct=n=>(n*100).toFixed(3)+'%';
+const cellHTML=ch=>'<i class="c">'+rects(ch).map(([x,y,w,h,col])=>`<b style="left:${pct(x)};top:${pct(y)};width:calc(${pct(w)} + .5px);height:calc(${pct(h)} + .5px);background:${col}"></b>`).join('')+'</i>';
+
+// ===== 렌더 =====
+const $=id=>document.getElementById(id);
+const ta=$('ta'),out=$('out'),paper=$('paper'),raw=$('raw'),msg=$('msg');
+const render=()=>{
+  const t=ta.value,k=ta.selectionStart;let h='<div class="ln">',inW=false,pos=0;
+  const close=()=>{if(inW){h+='</span>';inW=false}};
+  const car=()=>{if(pos===k)h+='<span class="k"></span>'};
+  for(const ch of t){
+    if(ch==='\n'){close();car();h+='</div><div class="ln">'}
+    else if(ch===' '||ch==='\t'||ch==='\u3000'){close();car();h+='<i class="c sp"></i>'}
+    else{if(!inW){h+='<span class="w">';inW=true}car();h+=cellHTML(ch)}
+    pos+=ch.length;
+  }
+  car();close();h+='</div>';
+  out.innerHTML=h;
+  raw.textContent=t;
+};
+const later=()=>requestAnimationFrame(render);
+ta.addEventListener('input',()=>{render();try{localStorage.setItem('hct-text',ta.value)}catch(e){}});
+for(const e of['compositionstart','compositionupdate','compositionend','keyup'])ta.addEventListener(e,later);
+document.addEventListener('selectionchange',()=>{if(document.activeElement===ta)later()});
+ta.addEventListener('focus',()=>{paper.classList.add('f');later()});
+ta.addEventListener('blur',()=>paper.classList.remove('f'));
+paper.addEventListener('click',()=>{if(document.activeElement!==ta){ta.focus({preventScroll:true});const n=ta.value.length;ta.setSelectionRange(n,n);later()}});
+
+// ===== 범례 =====
+const lg=$('lg');
+const note=$('note');
+const legend=()=>{
+  const row=([name,key,list])=>`<div class="row"><span class="lb">${name}</span>`+list.map(c=>`<label class="sw"><input type="color" data-k="${key}" data-c="${c}" value="${P()[key][c]}" aria-label="${name} ${c}">${c}</label>`).join('')+'</div>';
+  lg.innerHTML=ROWS[mode].map(([n,k,l])=>row([n,k,l])).join('');
+  note.textContent=mode==='winter22'
+    ?'겨울: 자주 쓰는 예사소리와 ㅎ은 얼음·하늘·은빛의 차가운 겨울빛, 된소리는 트리 불빛의 금색, 거센소리는 오너먼트 빨강(ㅊ ㅋ ㅌ)과 호랑가시나무 초록(ㅍ), 중성은 핫초코와 진저브레드 같은 따뜻한 갈색, 종성은 쌓인 눈, 상록수, 회색 아스팔트 길. 겹받침은 두 자음 색으로 나뉩니다.'
+    :mode==='summer4'
+    ?'여름: 예사소리는 한여름의 짙고 선명한 녹음, 된소리는 수박·해바라기·복숭아·귤 같은 여름의 강렬한 색, 거센소리와 ㅎ은 쨍한 여름 하늘, 중성은 나무줄기와 그늘의 갈색, 종성은 시원한 계곡물과 그늘진 바위. 겹받침은 두 자음 색으로 나뉩니다.'
+    :mode==='summer2'
+    ?'공원: 초록 잎과 나무 사이로 보이는 하늘과 냇물, 흙길과 돌. 겹받침은 두 자음 색으로 나뉩니다.'
+    :mode==='autumn4'
+    ?'가을: 초성은 단풍빛으로, 된소리와 ㅈ은 짙은 단풍 빨강, 나머지는 은행잎 노랑과 감빛, ㅊ ㅋ ㅌ ㅍ ㅎ는 여러 빛깔의 가을 하늘, 중성은 붉은 기 도는 나무줄기, 종성은 올리브 풀과 히스의 보랏빛 땅. 겹받침은 두 자음 색으로 나뉩니다.'
+    :mode==='beach5'
+    ?'해변: 맑고 선명한 한여름 바닷가. 초성은 맑은 하늘의 파랑, 된소리와 거센소리는 파라솔과 튜브의 산호·노랑·빨강·주황, 중성은 선명한 바다색과 하얀 물거품, 종성은 금빛·복숭아빛·하얀 모래와 젖은 모래. 겹받침은 두 자음 색으로 나뉩니다.'
+    :mode==='beach2'
+    ?'지중해: 맑은 하늘 아래 바닷가 마을. 초성은 하늘의 여러 파랑, 중성은 올리브와 세이지, 돌담의 빛, 종성은 모래와 테라코타 지붕, 짙은 그늘. 겹받침은 두 자음 색으로 나뉩니다.'
+    :mode==='spring17'
+    ?'봄: 인상파 그림 같은 봄. 초성은 벚꽃·코스모스의 분홍, 라일락, 데이지의 크림과 노랑, 거센소리(ㅊ ㅋ ㅌ ㅍ)는 봄 하늘, 중성은 붉은 기 도는 벚나무 줄기와 보랏빛 그늘, 종성은 풀밭의 연두와 연못의 물빛. 겹받침은 두 자음 색으로 나뉩니다.'
+    :mode==='unified'
+    ?'자음은 초성이든 종성이든 같은 색, 모음은 회색조. 겹받침은 두 자음 색으로 반씩 나뉩니다. 색 칸을 눌러 바꿀 수 있어요.'
+    :'초성은 붉은 계열, 중성은 회색조, 종성은 푸른 계열. 겹받침은 두 자음 색으로 반씩 나뉩니다. 색 칸을 눌러 바꿀 수 있어요.';
+  fillModes();
+};
+lg.addEventListener('input',e=>{const i=e.target;if(!i.dataset.k)return;P()[i.dataset.k][i.dataset.c]=i.value;store();render()});
+$('mode').addEventListener('change',e=>{mode=e.target.value;store();legend();render()});
+const fillModes=()=>{const sel=$('mode');sel.textContent='';for(const m in MODES){const o=document.createElement('option');o.value=m;o.textContent=(custom[m]?'★ ':'')+MODES[m];sel.appendChild(o)}sel.value=mode};
+const kindOf=m=>ROWS[m][0][1]==='con'?'unified':'split';
+const refresh=t=>{store();legend();render();if(t)say(t)};
+
+// ===== 컨트롤 =====
+const say=t=>{msg.textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>msg.textContent='',2500)};
+const setSize=v=>{paper.style.setProperty('--s',v+'px');$('sizev').textContent=v};
+// 슬라이더를 화면 픽셀 경계에 맞춰 노브가 번져 보이지 않게
+const snapSliders=()=>document.querySelectorAll('input[type=range]').forEach(el=>{el.style.transform='';const d=devicePixelRatio||1,x=el.getBoundingClientRect().left*d,f=x-Math.floor(x);if(f>0.001)el.style.transform=`translateX(${-f/d}px)`});
+addEventListener('resize',()=>requestAnimationFrame(snapSliders));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(snapSliders);
+setTimeout(snapSliders,0);
+const setGap=v=>{paper.style.setProperty('--g',v+'px');$('gapv').textContent=v};
+$('gap').addEventListener('input',e=>{setGap(e.target.value);try{localStorage.setItem('hct-gap',e.target.value)}catch(_){}});
+try{const g=localStorage.getItem('hct-gap');if(g!==null){$('gap').value=g;setGap(g)}}catch(_){}
+const setLg=v=>{paper.style.setProperty('--lg',v+'px');$('lgapv').textContent=v};
+$('lgap').addEventListener('input',e=>{setLg(e.target.value);try{localStorage.setItem('hct-lgap',e.target.value)}catch(_){}});
+try{const g=localStorage.getItem('hct-lgap');if(g!==null){$('lgap').value=g;setLg(g)}}catch(_){}
+$('size').addEventListener('input',e=>{setSize(e.target.value);try{localStorage.setItem('hct-size',e.target.value)}catch(_){}});
+$('widesp').addEventListener('change',e=>{paper.classList.toggle('wide',e.target.checked);try{localStorage.setItem('hct-widesp',e.target.checked?'1':'')}catch(_){}});
+{let on=true;try{const v=localStorage.getItem('hct-widesp');if(v!==null)on=!!v}catch(_){}$('widesp').checked=on;paper.classList.toggle('wide',on)}
+$('showraw').addEventListener('change',e=>raw.style.display=e.target.checked?'block':'none');
+$('clear').addEventListener('click',()=>{ta.value='';try{localStorage.setItem('hct-text','')}catch(e){}render();ta.focus()});
+$('reset').addEventListener('click',()=>{prm[mode]=clone(PARAMS[mode]);sets[mode]=defaults(mode);store();legend();render();say('이 색 조합을 기본값으로 되돌렸어요')});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({[mode]:P()},null,1));say('팔레트 JSON을 복사했어요')}catch(e){say('복사할 수 없어요')}});
+const shot=()=>{const P=paper.getBoundingClientRect(),q=v=>Math.round(v*100)/100;return{w:Math.round(P.width),h:Math.round(P.height),r:[...paper.querySelectorAll('.c b')].map(b=>{const r=b.getBoundingClientRect();return[q(r.left-P.left),q(r.top-P.top),q(r.width),q(r.height),getComputedStyle(b).backgroundColor]})}};
+const save=(bl,name)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say('이미지를 저장했어요')}catch(e){say('이 화면에서는 저장할 수 없어요')}};
+$('png').addEventListener('click',()=>{
+  const S=shot(),cv=document.createElement('canvas');cv.width=S.w;cv.height=S.h;
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S.w,S.h);
+  S.r.forEach(([l,t,w,h,c])=>{x.fillStyle=c;x.fillRect(l,t,w,h)});
+  cv.toBlob(bl=>save(bl,'chromatic-hangul.png'));
+});
+$('svg').addEventListener('click',()=>{
+  const S=shot(),body=S.r.map(([l,t,w,h,c])=>`<rect x="${l}" y="${t}" width="${w}" height="${h}" fill="${c}"/>`).join('\n');
+  save(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">\n<rect width="100%" height="100%" fill="#fff"/>\n${body}\n</svg>\n`],{type:'image/svg+xml'}),'chromatic-hangul.svg');
+});
+
+// ===== 시작 =====
+let saved=null,size=null;
+try{saved=localStorage.getItem('hct-text');size=localStorage.getItem('hct-size')}catch(e){}
+ta.value=saved!==null?saved:'가 고 과\n각 곡 곽\n\n닭 값 읽다 넓은 밖으로';
+if(size){$('size').value=size;setSize(size)}
+legend();render();
+}
+</script>
+</body>
+</html>
