@@ -139,7 +139,8 @@ header p{margin:0;color:var(--mute);font-size:14px}
 </div>
 
 <style>
-#paper{--s:28px;--g:0px;--lg:4px;position:relative;margin-bottom:var(--out);background:#fff;border:1px solid var(--ink);--pad:clamp(20px,5vw,40px);padding:var(--pad);cursor:text}
+/* 종이 높이: 520px은 서랍을 열었을 때 종이를 뺀 나머지(위쪽 UI + 하단 문구) 높이라, 웬만한 화면에서 하단 문구가 가려지지 않음 */
+#paper{min-height:240px;min-height:clamp(240px,100svh - 520px,480px);--s:28px;--g:0px;--lg:4px;position:relative;margin-bottom:var(--out);background:#fff;border:1px solid var(--ink);--pad:clamp(20px,5vw,40px);padding:var(--pad);cursor:text}
 #ta{position:absolute;top:var(--pad);left:0;width:100%;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;pointer-events:none}
 .ln{display:flex;flex-wrap:wrap;row-gap:var(--lg);min-height:var(--s);margin-bottom:var(--lg)}
 .ln:last-child{margin-bottom:0}
@@ -404,7 +405,14 @@ $('showraw').addEventListener('change',e=>raw.style.display=e.target.checked?'bl
 $('clear').addEventListener('click',()=>{ta.value='';try{localStorage.setItem('hct-text','')}catch(e){}render();ta.focus()});
 $('reset').addEventListener('click',()=>{prm[mode]=clone(PARAMS[mode]);sets[mode]=defaults(mode);store();legend();render();say('이 색 조합을 기본값으로 되돌렸어요')});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({[mode]:P()},null,1));say('팔레트 JSON을 복사했어요')}catch(e){say('복사할 수 없어요')}});
-const shot=()=>{const P=paper.getBoundingClientRect(),q=v=>Math.round(+v.toFixed(2));return{w:Math.round(P.width),h:Math.round(P.height),r:[...paper.querySelectorAll('.c b')].map(b=>{const r=b.getBoundingClientRect();const l=q(r.left-P.left),t=q(r.top-P.top);return[l,t,q(r.right-P.left)-l,q(r.bottom-P.top)-t,getComputedStyle(b).backgroundColor]})}};
+// 저장할 그림: 화면의 종이 크기와 상관없이 글이 있는 부분만 잘라 네 면에 같은 여백을 둠
+const shot=()=>{
+  const q=v=>Math.round(+v.toFixed(2)),pad=q(parseFloat(getComputedStyle(paper).paddingLeft)),B=paper.getBoundingClientRect();
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const c of paper.querySelectorAll('.c:not(.sp)')){const r=c.getBoundingClientRect();x0=Math.min(x0,r.left);y0=Math.min(y0,r.top);x1=Math.max(x1,r.right);y1=Math.max(y1,r.bottom)}
+  if(x1<x0)return{w:q(B.width),h:q(B.height),r:[]}; // 글이 없으면 빈 종이 그대로
+  return{w:q(x1-x0)+2*pad,h:q(y1-y0)+2*pad,r:[...paper.querySelectorAll('.c b')].map(b=>{const r=b.getBoundingClientRect(),l=q(r.left-x0),t=q(r.top-y0);return[l+pad,t+pad,q(r.right-x0)-l,q(r.bottom-y0)-t,getComputedStyle(b).backgroundColor]})};
+};
 const save=(bl,name)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say('이미지를 저장했어요')}catch(e){say('이 화면에서는 저장할 수 없어요')}};
 $('png').addEventListener('click',()=>{
   const S=shot(),cv=document.createElement('canvas');cv.width=S.w;cv.height=S.h;
