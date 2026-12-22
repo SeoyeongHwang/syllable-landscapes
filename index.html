@@ -453,10 +453,10 @@ $('png').addEventListener('click',()=>{
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){
     const d=atob(cv.toDataURL('image/png').split(',')[1]),u=new Uint8Array(d.length);
     for(let i=0;i<d.length;i++)u[i]=d.charCodeAt(i);
-    const f=new File([u],'chromatic-hangul.png',{type:'image/png'});
+    const f=new File([u],'syllable-landscapes.png',{type:'image/png'});
     if(navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')save(f,f.name)});return}
   }
-  cv.toBlob(bl=>save(bl,'chromatic-hangul.png'));
+  cv.toBlob(bl=>save(bl,'syllable-landscapes.png'));
 });
 $('svg').addEventListener('click',()=>{
   const S=shot(),body=S.r.map(([l,t,w,h,c])=>`<rect x="${l}" y="${t}" width="${w}" height="${h}" fill="${c}"/>`).join('\n');
