@@ -11,6 +11,7 @@
    --lab: 라벨 칸 너비. 선택창, 첫 색 칸, 슬라이더 막대가 모두 이 x좌표에서 시작 */
 :root{--out:28px;--in:8px;--lab:54px;color-scheme:dark;--bg:#121212;--ink:#f5f5f5;--mute:#a8a8a8}
 html,:root[data-theme]{color-scheme:dark;background:var(--bg)}
+html{scrollbar-gutter:stable} /* 서랍을 여닫아 스크롤바가 생겼다 사라져도 화면이 좌우로 밀리지 않게 자리를 비워 둠 */
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'MaruBuriLight','MaruBuri','AppleMyungjo','Batang',serif;overflow-x:clip}
 button,input,label,select,textarea,summary{font:inherit;color:var(--ink)}
@@ -59,6 +60,9 @@ header p{margin:0;color:var(--mute);font-size:14px}
 #lg{margin-top:var(--in);display:grid;gap:var(--in)}
 .row{display:flex;align-items:flex-start}
 .sws{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(35px,1fr));gap:2px 0}
+/* 부호 줄: 라벨 길이가 제각각이라 고정 열 대신 글자 길이만큼 차지 */
+.sws.pun{display:flex;flex-wrap:wrap;column-gap:12px}
+.pun .sw{white-space:nowrap}
 .lb{flex:none;width:var(--lab);text-align:left;font-family:'MaruBuriLight','MaruBuri',serif}
 .sw{display:inline-flex;align-items:center;gap:3px;font-size:14px;cursor:pointer}
 .note{color:var(--mute);font-size:14px;margin-top:6px;margin-bottom:0}
@@ -168,7 +172,7 @@ const R = {
   mvMax: 1/2, mvSteps: 3, // 섞임모음 세로 부분: 획 1~3개, 최대 1/2
   fixed: 1/3,             // '모음 너비 고정'을 켰을 때 모든 모음 영역의 두께
   jong: 1/3,              // 세로/가로모음일 때 종성 영역 높이
-  other: '#e2d8c4'        // 한글이 아닌 문자(문장부호 등) 점 색
+  other: '#e2d8c4'        // 규칙에 없는 문자(영문 등) 점 색
 };
 
 const CHO=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
@@ -182,12 +186,34 @@ const V={'ㅏ':['v',2],'ㅐ':['v',3],'ㅑ':['v',3],'ㅒ':['v',4],'ㅓ':['v',2],'
 'ㅗ':['h',2],'ㅛ':['h',3],'ㅜ':['h',2],'ㅠ':['h',3],'ㅡ':['h',1],
 'ㅘ':['m','ㅗ','ㅏ'],'ㅙ':['m','ㅗ','ㅐ'],'ㅚ':['m','ㅗ','ㅣ'],'ㅝ':['m','ㅜ','ㅓ'],'ㅞ':['m','ㅜ','ㅔ'],'ㅟ':['m','ㅜ','ㅣ'],'ㅢ':['m','ㅡ','ㅣ']};
 
+const lum=h=>{const n=parseInt(h.slice(1),16);return .2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255)};
+// ===== 문장부호 =====
+// 3×3 격자 위의 직사각형 [x,y,w,h] (칸 단위). 같은 묶음은 같은 모양, 같은 색.
+const PUNCT=[
+  ['top',  `'"\`^*‘’“”`,        [[0,0,3,1]]],
+  ['bot',  ',._…',               [[0,2,3,1]]],
+  ['mid',  '-+=~‐–—～',          [[0,1,3,1]]],
+  ['colon',';:',                 [[1,0,1,1],[1,2,1,1]]],
+  ['dot',  '@#$%&',              [[1,1,1,1]]],
+  ['vert', '!()[]{}<>|\\/?₩「」『』〈〉《》', [[1,0,1,3]]]
+];
+const PLAB={top:'\'"`^*',bot:',._',mid:'-+=~',colon:';:',dot:'@#$%&',vert:'!()[]{}<>|\\/?',digit:'0-9'};
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const PIDS=[...PUNCT.map(g=>g[0]),'digit'];
+const PMAP={};PUNCT.forEach((g,i)=>{for(const ch of g[1])PMAP[ch]=i});
+// 숫자 색: 세트별 회색 (겨울은 내리는 눈, 나머지는 하늘을 나는 새처럼)
+const DIGIT={spring17:'#8f8f8f',summer4:'#a3a3a3',autumn4:'#999999',winter22:'#cccccc',summer2:'#a3a3a3',beach2:'#ababab',beach5:'#8a8a8a'};
+// 묶음 기본색: 종성 색을 밝기순으로 늘어놓고 묶음 수만큼 고르게 뽑음 (너무 밝은 색 제외)
+const punctDefaults=(m,jong)=>{const vs=[...new Set(Object.values(jong))].filter(c=>lum(c)<225).sort((a,b)=>lum(b)-lum(a)),o={};
+  PUNCT.forEach(([id],i)=>o[id]=vs[Math.round(i*(vs.length-1)/(PUNCT.length-1))]||R.other);
+  o.digit=DIGIT[m]||'#999999';return o};
+
 const hex=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return '#'+[0,8,4].map(n=>Math.round(f(n)*255).toString(16).padStart(2,'0')).join('')};
 // 색 조합 세트
 // split: 초성은 붉은 계열, 종성은 푸른 계열
 // unified: 위치와 상관없이 자음마다 고유한 색 (종성도 같은 색, 겹받침은 두 자음 색으로)
 const MODES={spring17:'봄',summer4:'여름',autumn4:'가을',winter22:'겨울',summer2:'공원',beach5:'해변',beach2:'지중해'};
-const ROWS={spring17:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],beach2:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],autumn4:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],winter22:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],summer2:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],beach5:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]],summer4:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1]]};
+const ROWS={spring17:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1],['부호','punct',PIDS]],beach2:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1],['부호','punct',PIDS]],autumn4:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1],['부호','punct',PIDS]],winter22:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1],['부호','punct',PIDS]],summer2:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1],['부호','punct',PIDS]],beach5:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1],['부호','punct',PIDS]],summer4:[['초성','cho',CHO],['중성','vow',VOW],['종성','jong',JONG1],['부호','punct',PIDS]]};
 // 그룹별 생성 값: h 색상 시작, r 색상 범위, s 채도, l 명도(가운데), lv 명도 변화 폭
 const PARAMS={
   spring17:{cho:{h:280,r:80,s:55,l:82,lv:8},jong:{h:90,r:110,s:30,l:65,lv:12},vow:{h:10,r:20,s:22,l:50,lv:16}},
@@ -214,6 +240,7 @@ const defaults=(m,pm=PARAMS[m])=>{
   const p={};for(const k in pm)p[k]=gen(k,pm[k]);
   if(custom[m]){for(const k in p)for(const c in p[k])if(isHex(custom[m].colors[k]?.[c]))p[k][c]=custom[m].colors[k][c];return p}
   const pr=PRESET?.[m];if(pr)for(const g in p)Object.assign(p[g],pr[g]||{});
+  if(p.jong)p.punct=punctDefaults(m,p.jong);
   return p;
 };
 const okHex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
@@ -273,8 +300,14 @@ const rects=ch=>{
     const sp=SPLIT[ch];if(sp)return [[0,0,.5,1,choC(sp[0])],[.5,0,.5,1,choC(sp[1])]];
   }
   if(c>=0x314F&&c<=0x3163)return syl(null,ch,'');
+  if(c>=48&&c<=57)return numRects(c-48);
+  if(ch in PMAP)return punctRects(PMAP[ch]);
   return [[.4,.4,.2,.2,R.other]];
 };
+// 숫자: 텐키 배열. 0은 아래 왼쪽 두 칸짜리 넓은 키
+const KEYPAD={7:[0,0],8:[1,0],9:[2,0],4:[0,1],5:[1,1],6:[2,1],1:[0,2],2:[1,2],3:[2,2]};
+const numRects=d=>{const c=P().punct?.digit||'#999999',t=1/3;if(!d)return [[0,2*t,2*t,t,c]];const [x,y]=KEYPAD[d];return [[x*t,y*t,t,t,c]]};
+const punctRects=i=>{const c=P().punct?.[PUNCT[i][0]]||R.other,t=1/3;return PUNCT[i][2].map(([x,y,w,h])=>[x*t,y*t,w*t,h*t,c])};
 const pct=n=>(n*100).toFixed(3)+'%';
 const cellHTML=ch=>'<i class="c">'+rects(ch).map(([x,y,w,h,col])=>`<b style="left:${pct(x)};top:${pct(y)};width:calc(${pct(w)} + .5px);height:calc(${pct(h)} + .5px);background:${col}"></b>`).join('')+'</i>';
 
@@ -307,7 +340,7 @@ paper.addEventListener('click',()=>{if(document.activeElement!==ta){ta.focus({pr
 const lg=$('lg');
 const note=$('note');
 const legend=()=>{
-  const row=([name,key,list])=>`<div class="row"><span class="lb">${name}</span><div class="sws">`+list.map(c=>`<label class="sw"><input type="color" data-k="${key}" data-c="${c}" value="${P()[key][c]}" aria-label="${name} ${c}">${c}</label>`).join('')+'</div></div>';
+  const row=([name,key,list])=>`<div class="row"><span class="lb">${name}</span><div class="sws${key==='punct'?' pun':''}">`+list.map(c=>{const t=key==='punct'?esc(PLAB[c]):c;return `<label class="sw"><input type="color" data-k="${key}" data-c="${c}" value="${P()[key][c]}" aria-label="${name} ${t}">${t}</label>`}).join('')+'</div></div>';
   lg.innerHTML=ROWS[mode].map(([n,k,l])=>row([n,k,l])).join('');
   note.textContent=mode==='winter22'
     ?'겨울: 자주 쓰는 예사소리와 ㅎ은 얼음·하늘·은빛의 차가운 겨울빛, 된소리는 트리 불빛의 금색, 거센소리는 오너먼트 빨강(ㅊ ㅋ ㅌ)과 호랑가시나무 초록(ㅍ), 중성은 핫초코와 진저브레드 같은 따뜻한 갈색, 종성은 쌓인 눈, 상록수, 회색 아스팔트 길. 겹받침은 두 자음 색으로 나뉩니다.'
