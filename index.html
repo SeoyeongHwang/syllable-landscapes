@@ -117,8 +117,8 @@ header p{margin:0;color:var(--mute);font-size:14px}
 <div class="bar">
   <div class="slds">
   <label class="sld"><span class="lt">크기</span><input id="size" type="range" min="12" max="60" value="28"><output id="sizev">28</output></label>
-  <label class="sld"><span class="lt">글자 간격</span><input id="gap" type="range" min="0" max="24" value="3"><output id="gapv">3</output></label>
-  <label class="sld"><span class="lt">줄 간격</span><input id="lgap" type="range" min="0" max="60" value="6"><output id="lgapv">6</output></label>
+  <label class="sld"><span class="lt">글자 간격</span><input id="gap" type="range" min="0" max="24" value="0"><output id="gapv">0</output></label>
+  <label class="sld"><span class="lt">줄 간격</span><input id="lgap" type="range" min="0" max="60" value="4"><output id="lgapv">4</output></label>
   </div>
   <div class="chks">
   <label><input id="widesp" type="checkbox"> 정사각형 띄어쓰기</label>
@@ -139,7 +139,7 @@ header p{margin:0;color:var(--mute);font-size:14px}
 </div>
 
 <style>
-#paper{--s:28px;--g:3px;--lg:6px;position:relative;margin-bottom:var(--out);background:#fff;border:1px solid var(--ink);--pad:clamp(20px,5vw,40px);padding:var(--pad);cursor:text}
+#paper{--s:28px;--g:0px;--lg:4px;position:relative;margin-bottom:var(--out);background:#fff;border:1px solid var(--ink);--pad:clamp(20px,5vw,40px);padding:var(--pad);cursor:text}
 #ta{position:absolute;top:var(--pad);left:0;width:100%;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px;pointer-events:none}
 .ln{display:flex;flex-wrap:wrap;row-gap:var(--lg);min-height:var(--s);margin-bottom:var(--lg)}
 .ln:last-child{margin-bottom:0}
@@ -195,17 +195,22 @@ const PUNCT=[
   ['mid',  '-+=~‐–—～',          [[0,1,3,1]]],
   ['colon',';:',                 [[1,0,1,1],[1,2,1,1]]],
   ['dot',  '@#$%&',              [[1,1,1,1]]],
-  ['vert', '!()[]{}<>|\\/?₩「」『』〈〉《》', [[1,0,1,3]]]
+  ['vert', '()[]{}<>|\\/₩「」『』〈〉《》', [[1,0,1,3]]],
+  ['end',  '!?',                 [[0,0,3,3]]]
 ];
-const PLAB={top:'\'"`^*',bot:',._',mid:'-+=~',colon:';:',dot:'@#$%&',vert:'!()[]{}<>|\\/?',digit:'0-9'};
+const PLAB={top:'\'"`^*',bot:',._',mid:'-+=~',colon:';:',dot:'@#$%&',vert:'()[]{}<>|\\/',end:'!?',digit:'0-9'};
 const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const PIDS=[...PUNCT.map(g=>g[0]),'digit'];
 const PMAP={};PUNCT.forEach((g,i)=>{for(const ch of g[1])PMAP[ch]=i});
 // 숫자 색: 세트별 회색 (겨울은 내리는 눈, 나머지는 하늘을 나는 새처럼)
 const DIGIT={spring17:'#8f8f8f',summer4:'#a3a3a3',autumn4:'#999999',winter22:'#cccccc',summer2:'#a3a3a3',beach2:'#ababab',beach5:'#8a8a8a'};
 // 묶음 기본색: 종성 색을 밝기순으로 늘어놓고 묶음 수만큼 고르게 뽑음 (너무 밝은 색 제외)
+// !?는 면적이 커서 따로 정함: 다른 묶음이 쓰지 않은 색 중 밝기 순서가 가장 가운데인 색
 const punctDefaults=(m,jong)=>{const vs=[...new Set(Object.values(jong))].filter(c=>lum(c)<225).sort((a,b)=>lum(b)-lum(a)),o={};
-  PUNCT.forEach(([id],i)=>o[id]=vs[Math.round(i*(vs.length-1)/(PUNCT.length-1))]||R.other);
+  const g=PUNCT.filter(([id])=>id!=='end'),mid=(vs.length-1)/2;
+  g.forEach(([id],i)=>o[id]=vs[Math.round(i*(vs.length-1)/(g.length-1))]||R.other);
+  const used=Object.values(o);
+  o.end=vs.filter(c=>!used.includes(c)).sort((a,b)=>Math.abs(vs.indexOf(a)-mid)-Math.abs(vs.indexOf(b)-mid))[0]||o.colon;
   o.digit=DIGIT[m]||'#999999';return o};
 
 const hex=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return '#'+[0,8,4].map(n=>Math.round(f(n)*255).toString(16).padStart(2,'0')).join('')};
@@ -308,8 +313,9 @@ const rects=ch=>{
 const KEYPAD={7:[0,0],8:[1,0],9:[2,0],4:[0,1],5:[1,1],6:[2,1],1:[0,2],2:[1,2],3:[2,2]};
 const numRects=d=>{const c=P().punct?.digit||'#999999',t=1/3;if(!d)return [[0,2*t,2*t,t,c]];const [x,y]=KEYPAD[d];return [[x*t,y*t,t,t,c]]};
 const punctRects=i=>{const c=P().punct?.[PUNCT[i][0]]||R.other,t=1/3;return PUNCT[i][2].map(([x,y,w,h])=>[x*t,y*t,w*t,h*t,c])};
-const pct=n=>(n*100).toFixed(3)+'%';
-const cellHTML=ch=>'<i class="c">'+rects(ch).map(([x,y,w,h,col])=>`<b style="left:${pct(x)};top:${pct(y)};width:calc(${pct(w)} + .5px);height:calc(${pct(h)} + .5px);background:${col}"></b>`).join('')+'</i>';
+// 조각의 양 끝을 정수 픽셀에 맞춤: 맞닿은 조각이 같은 경계를 쓰므로 틈도 겹침도 없고, 옆 글자를 침범하지 않음
+const cellHTML=ch=>{const S=+$('size').value,e=v=>Math.round(+(v*S).toFixed(3));
+  return '<i class="c">'+rects(ch).map(([x,y,w,h,col])=>{const l=e(x),t=e(y);return `<b style="left:${l}px;top:${t}px;width:${e(x+w)-l}px;height:${e(y+h)-t}px;background:${col}"></b>`}).join('')+'</i>'};
 
 // ===== 렌더 =====
 const $=id=>document.getElementById(id);
@@ -391,14 +397,14 @@ try{const g=localStorage.getItem('hct-gap');if(g!==null){$('gap').value=g;setGap
 const setLg=v=>{paper.style.setProperty('--lg',v+'px');$('lgapv').textContent=v};
 $('lgap').addEventListener('input',e=>{setLg(e.target.value);try{localStorage.setItem('hct-lgap',e.target.value)}catch(_){}});
 try{const g=localStorage.getItem('hct-lgap');if(g!==null){$('lgap').value=g;setLg(g)}}catch(_){}
-$('size').addEventListener('input',e=>{setSize(e.target.value);try{localStorage.setItem('hct-size',e.target.value)}catch(_){}});
+$('size').addEventListener('input',e=>{setSize(e.target.value);render();try{localStorage.setItem('hct-size',e.target.value)}catch(_){}});
 $('widesp').addEventListener('change',e=>{paper.classList.toggle('wide',e.target.checked);try{localStorage.setItem('hct-widesp',e.target.checked?'1':'')}catch(_){}});
 {let on=true;try{const v=localStorage.getItem('hct-widesp');if(v!==null)on=!!v}catch(_){}$('widesp').checked=on;paper.classList.toggle('wide',on)}
 $('showraw').addEventListener('change',e=>raw.style.display=e.target.checked?'block':'none');
 $('clear').addEventListener('click',()=>{ta.value='';try{localStorage.setItem('hct-text','')}catch(e){}render();ta.focus()});
 $('reset').addEventListener('click',()=>{prm[mode]=clone(PARAMS[mode]);sets[mode]=defaults(mode);store();legend();render();say('이 색 조합을 기본값으로 되돌렸어요')});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({[mode]:P()},null,1));say('팔레트 JSON을 복사했어요')}catch(e){say('복사할 수 없어요')}});
-const shot=()=>{const P=paper.getBoundingClientRect(),q=v=>Math.round(v*100)/100;return{w:Math.round(P.width),h:Math.round(P.height),r:[...paper.querySelectorAll('.c b')].map(b=>{const r=b.getBoundingClientRect();return[q(r.left-P.left),q(r.top-P.top),q(r.width),q(r.height),getComputedStyle(b).backgroundColor]})}};
+const shot=()=>{const P=paper.getBoundingClientRect(),q=v=>Math.round(+v.toFixed(2));return{w:Math.round(P.width),h:Math.round(P.height),r:[...paper.querySelectorAll('.c b')].map(b=>{const r=b.getBoundingClientRect();const l=q(r.left-P.left),t=q(r.top-P.top);return[l,t,q(r.right-P.left)-l,q(r.bottom-P.top)-t,getComputedStyle(b).backgroundColor]})}};
 const save=(bl,name)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say('이미지를 저장했어요')}catch(e){say('이 화면에서는 저장할 수 없어요')}};
 $('png').addEventListener('click',()=>{
   const S=shot(),cv=document.createElement('canvas');cv.width=S.w;cv.height=S.h;
